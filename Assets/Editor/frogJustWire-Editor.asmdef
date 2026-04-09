@@ -1,0 +1,10 @@
+{
+  "name": "frogJustWire-Editor",
+  "references": [
+    "frogJustWire"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": []
+}
