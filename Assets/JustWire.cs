@@ -4,17 +4,18 @@ using System.Collections.Generic;
 using System.Linq;
 using Newtonsoft.Json;
 using UnityEngine;
-using KModkit;
 using Random = UnityEngine.Random;
+using wawa.Schemas;
 
 public class JustWire : MonoBehaviour
 {
     public KMBombInfo BombInfo;
     public KMBombModule BombModule;
-    public KMAudio KMAudio;
+    public KMAudio Audio;
     public KMModSettings modSettings;
     public KMSelectable moduleSelect;
 
+    public AudioClip[] Clips;
     public GameObject theModule;
     public GameObject ModuleBacking;
     public GameObject Terminal;
@@ -30,6 +31,8 @@ public class JustWire : MonoBehaviour
     public Material[] colors;
     public Material termiMat;
     public Material grayWireMat;
+
+    public class ModSettingsJSON { public float Seconds = 1f; }
 
     public GameObject BezierPoints;
     Dictionary<string, Vector3> pd = new Dictionary<string, Vector3>();
@@ -61,26 +64,20 @@ public class JustWire : MonoBehaviour
 
         foreach (var p in BezierPoints.GetComponentsInChildren<Transform>()) {
             if (p.gameObject.name[0] != '.') {
-                pd.Add(p.gameObject.name, p.position);
+                pd.Add(p.gameObject.name, p.localPosition);
                 Destroy(p.gameObject);
             } }
         foreach (var p in ModuleBacking.GetComponentsInChildren<Transform>()) {
             if (p.gameObject.name[0] != '.') {
-                pd.Add(p.gameObject.name, p.position);
+                pd.Add(p.gameObject.name, ModuleBacking.transform.localRotation * p.localPosition);
                 Destroy(p.gameObject);
             } }
         foreach (var p in Terminal.GetComponentsInChildren<Transform>()) {
             if (p.gameObject.name[0] != '.') {
-                pd.Add(p.gameObject.name, p.position);
+                pd.Add(p.gameObject.name, Terminal.transform.localRotation * p.localPosition);
                 Destroy(p.gameObject);
             } }
 
-        
-    }
-
-    // Use this for initialization
-    void Start()
-    {
         int statusCorner = (int)s.name.TryParseInt();
         int termiEdge = (int)t.name.TryParseInt();
         int col = (int)c.name.TryParseInt();
@@ -111,10 +108,12 @@ public class JustWire : MonoBehaviour
         int i1 = Ran(0, 2);
         string np = (col == 5) ? "1" : (col > 5 && col < 9) ? "2" : "3";
 
+        //string ugh = "";
         List<Vector3> realPoints;
         //if terminal is adjacent to status
         if (adjST[termiEdge - 2].Contains(statusCorner))
         {
+            //ugh = "adj";
             if (i1 == 0)
             {
                 int termiNext = adjST[statusOpp - 2]
@@ -148,6 +147,8 @@ public class JustWire : MonoBehaviour
             }
             else
             {
+                int statusNext = adjST[termiEdge - 2]
+                    [adjST[termiEdge - 2].FindIndex(x => x != statusCorner)];
                 int termiLast = adjST[statusCorner - 2]
                     [adjST[statusCorner - 2].FindIndex(x => x != termiEdge)];
                 int statusLast = adjST[termiOpp - 2]
@@ -157,11 +158,9 @@ public class JustWire : MonoBehaviour
 
                 realPoints = new List<Vector3> {
                     pd["tq" + termiEdge.ToString() + np],
-                    pd["tq" + termiNext.ToString() + Ran(1,6).ToString()],
-                    pd["sq" + statusOpp.ToString() + Ran(1,4).ToString()],
-                    pd["tq" + termiOpp.ToString() + Ran(1,6).ToString()],
-                    pd["sq" + statusLast.ToString() + Ran(1,4).ToString()],
-                    pd["tq" + termiLast.ToString() + Ran(1,6).ToString()],
+                    pd["tq" + termiNext.ToString() + Ran(1,3).ToString()],
+                    pd["tq" + termiOpp.ToString() + Ran(7,9).ToString()],
+                    pd["tq" + termiLast.ToString() + Ran(1,3).ToString()],
                     pd["s" + statusCorner.ToString()],
                 };
             }
@@ -169,10 +168,9 @@ public class JustWire : MonoBehaviour
         //if terminal is NOT adjacent to status
         else
         {
+            //ugh = "not";
             if (i1 == 0)
             {
-                int statusNext = adjST[termiEdge - 2]
-                    [adjST[termiEdge - 2].FindIndex(x => x != statusOpp)];
                 int statusLast = adjST[termiOpp - 2]
                     [adjST[termiOpp - 2].FindIndex(x => x != statusCorner)];
                 int termiLast = adjST[statusCorner - 2]
@@ -182,15 +180,16 @@ public class JustWire : MonoBehaviour
 
                 realPoints = new List<Vector3> {
                     pd["tq" + termiEdge.ToString() + np],
-                    //pd["sq" + statusNext.ToString() + Ran(1,4).ToString()],
-                    pd["tq" + termiLast.ToString() + Ran(1,3).ToString()],
-                    pd["tq" + termiNext.ToString() + Ran(1,9).ToString()],
+                    pd["tq" + termiLast.ToString() + Ran(1,6).ToString()],
+                    pd["tq" + termiNext.ToString() + Ran(1,6).ToString()],
                     pd["sq" + statusLast.ToString() + Ran(1,4).ToString()],
                     pd["s" + statusCorner.ToString()],
                 };
             }
             else if (i1 == 1)
             {
+                int statusLast = adjST[termiOpp - 2]
+                    [adjST[termiOpp - 2].FindIndex(x => x != statusCorner)];
                 int termiLast = adjST[statusCorner - 2]
                     [adjST[statusCorner - 2].FindIndex(x => x != termiOpp)];
                 int termiNext = adjST[statusOpp - 2]
@@ -199,8 +198,9 @@ public class JustWire : MonoBehaviour
                 realPoints = new List<Vector3> {
                     pd["tq" + termiEdge.ToString() + np],
                     pd["sq" + statusOpp.ToString() + Ran(1,4).ToString()],
-                    pd["tq" + termiNext.ToString() + Ran(1,6).ToString()],
-                    pd["tq" + termiOpp.ToString() + Ran(1,6).ToString()],
+                    pd["tq" + termiNext.ToString() + Ran(1,3).ToString()],
+                    pd["c" + Ran(1,9).ToString()],
+                    pd["tq" + termiLast.ToString() + Ran(1,3).ToString()],
                     pd["s" + statusCorner.ToString()],
                 };
             }
@@ -218,10 +218,11 @@ public class JustWire : MonoBehaviour
 
             }
         }
-        //Debug.Log(moduleId.ToString() + ": " + i1.ToString());
+
+        //Debug.Log(moduleId.ToString() + ": " + i1.ToString() + ", " + ugh);
 
         anchorPoints.AddRange(realPoints);
-        anchorPoints.AddRange(new List<Vector3> { pd["es1"], pd["es2"], });
+        anchorPoints.AddRange(new List<Vector3> { pd["es0"], pd["es1"], pd["es2"], });
         curvePoints = GenerateBezierCurve(anchorPoints, curveSegments); //new List<Vector3>();
 
         //Debug.Log(curvePoints.Count * wireSides);
@@ -231,10 +232,7 @@ public class JustWire : MonoBehaviour
 
         // find length between 29 points
         float totalDistance = 0f;
-        for (int i = band1; i < band2; i++)
-        {
-            totalDistance += Vector3.Distance(curvePoints[i], curvePoints[i + 1]);
-        }
+        for (int i = band1; i < band2; i++) { totalDistance += Vector3.Distance(curvePoints[i], curvePoints[i + 1]); }
         float section29 = totalDistance /= 29f;
 
         // find 29 points (15 cuts, 14 wiretaps)
@@ -257,8 +255,13 @@ public class JustWire : MonoBehaviour
         int idc2 = twennypo[28 - (Ran(cuts[0], cuts[2] - 1) * 2 + 1)];
 
         // spawn and rotate wiretaps
-        var io1 = Spawn(IDC, curvePoints[idc1], 1f); io1.transform.LookAt(curvePoints[idc1 + 1]);
-        var io2 = Spawn(IDC, curvePoints[idc2], 1f); io2.transform.LookAt(curvePoints[idc2 + 1]);
+        var iq1 = Quaternion.LookRotation((curvePoints[idc1 + 1] - curvePoints[idc1]).normalized);
+        var iq2 = Quaternion.LookRotation((curvePoints[idc2 + 1] - curvePoints[idc2]).normalized);
+
+        var io1 = Instantiate(IDC, Wire.transform); io1.transform.localPosition = curvePoints[idc1]; io1.transform.localRotation = iq1;
+        foreach (var mes in io1.GetComponentsInChildren<MeshRenderer>()) { mes.enabled = true; }
+        var io2 = Instantiate(IDC, Wire.transform); io2.transform.localPosition = curvePoints[idc2]; io2.transform.localRotation = iq2;
+        foreach (var mes in io2.GetComponentsInChildren<MeshRenderer>()) { mes.enabled = true; }
 
         // find start/end of slope through wiretaps
         var il1 = TrueLength(idc1, slopeLength); //Debug.Log(ii1[0].ToString() + " + " + ii1[1].ToString());
@@ -280,15 +283,21 @@ public class JustWire : MonoBehaviour
             curvePoints[i] = lala;
         }
 
-        // assign cut points & generate highlightables
+        // assign cut points & generate highlights
         for (int i = 0; i < twennypo.Count; i += 2)
         {
-            //Debug.Log(twennypo[i]);
-            var ix = TrueLength(twennypo[i], section29 / 2f);
-            var obj = Spawn(Point, curvePoints[twennypo[i]], .9f); obj.name = (14 - (i / 2)).ToString();
-            var high = obj.transform.Find("Pont_h").gameObject;
-            GenerateWireMeshNEW((int)ix[0], (int)ix[1], high, wireRadius * 1.5f, false, c);
-            high.transform.SetPositionAndRotation(new Vector3(0, .02f, 0), Quaternion.Euler(0, 0, 0));
+            var ix = TrueLength(twennypo[i], section29 / 1.5f);
+            var obj = Instantiate(Point, Wire.transform);
+
+            obj.transform.localPosition = curvePoints[twennypo[i]]; obj.transform.localScale *= .9f;
+            obj.name = (14 - (i / 2)).ToString();
+
+            var high = obj.transform.GetChild(0).gameObject;
+            GenerateWireMeshNEW((int)ix[0], (int)ix[1], high, wireRadius * 2f, false, true, c);
+            var position = curvePoints[twennypo[i]] * -1; position.y = 0.0025f;
+            high.transform.localPosition = position; high.transform.localScale *= .89f;
+
+            //obj.GetComponent<KMSelectable>().Highlight = high.GetComponent<KMHighlightable>();
             cutPoints.Add(new CutPoint(obj, obj.GetComponent<KMSelectable>(), twennypo[i], 14 - (i / 2)));
         }
 
@@ -300,28 +309,20 @@ public class JustWire : MonoBehaviour
                 curCut++;
                 StartCoroutine(WireTimer(pnt.cut));
                 HandleCut(pnt.mid, pnt.cut);
+                Audio.PlaySoundAtTransform(Clips[Ran(0, 2)].name, theModule.transform);
                 Destroy(pnt.obj);
                 return false;
             }; moduleSelect.Children = children.ToArray();
         }
         moduleSelect.UpdateChildrenProperly();
 
-        //for (int i = 0; i < twennypo.Count; i++) { if (i % 2 == 0) { var u = Spawn(SPHERE, curvePoints[twennypo[i]], .0075f); u.GetComponent<MeshRenderer>().material = c; } }
-
-        //                             %                   %
-        //                       3           6                    11
-        //                           4       6       8      
-        // et2 et3 t 0 . 1 . 2 . 3 . 4 . 5 . 6 . 7 . 8 . 9 . 10 . 11 . 12 . 13 . 14 s es1 es2
-        //         0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1  2 3  4 5  6 7  8 9  0 1   2
-        //         0                   1                   2                        3
-        //           0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0  1 2  3 4  5 6  7 8    
-        //   
-
+        // generate bands
         var b1 = TrueLength(band1, bandLength);
         var b2 = TrueLength(band2, bandLength);
-        GenerateWireMeshNEW((int)b1[0], (int)b1[1], Band1, wireRadius * 1.25f, false, grayWireMat);
-        GenerateWireMeshNEW((int)b2[0], (int)b2[1], Band2, wireRadius * 1.25f, false, grayWireMat);
+        GenerateWireMeshNEW((int)b1[0], (int)b1[1], Band1, wireRadius * 1.25f, false, false, grayWireMat);
+        GenerateWireMeshNEW((int)b2[0], (int)b2[1], Band2, wireRadius * 1.25f, false, false, grayWireMat);
 
+        // generate inner wire
         var cts = new List<List<float>>();
         cts.Add(new List<float> { 0, 0 });
         for (int i = 0; i < twennypo.Count; i += 2)
@@ -335,7 +336,7 @@ public class JustWire : MonoBehaviour
             GenerateWireMeshNEW(
                 (int)cts[i][1],
                 (int)cts[i + 1][0] - 1,
-                innerWire, wireRadius / 2.25f, true, grayWireMat);
+                innerWire, wireRadius / 2.25f, true, false, grayWireMat);
             //Debug.Log(((int)cutWireList[i][1]).ToString() + "-" + ((int)cutWireList[i + 1][0]).ToString() + " vert=" + vertices.Count + " inc" + ((i * 2) + 1).ToString());
         }
 
@@ -347,9 +348,27 @@ public class JustWire : MonoBehaviour
         vertices.Clear();
         triangles.Clear();
 
-        GenerateWireMeshNEW(0, curvePoints.Count() - 2, Wire, wireRadius, false, c);
+        // generate real wire
+        GenerateWireMeshNEW(0, curvePoints.Count() - 2, Wire, wireRadius, false, false, c);
+
+        //for (int i = 0; i < twennypo.Count; i++) { if (i % 2 == 0) { var u = Spawn(SPHERE, curvePoints[twennypo[i]], .0075f); u.GetComponent<MeshRenderer>().material = c; } }
+
+        //                             %                   %
+        //                       3           6                    11
+        //                           4       6       8      
+        // et2 et3 t 0 . 1 . 2 . 3 . 4 . 5 . 6 . 7 . 8 . 9 . 10 . 11 . 12 . 13 . 14 s es1 es2
+        //         0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1  2 3  4 5  6 7  8 9  0 1   2
+        //         0                   1                   2                        3
+        //           0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0  1 2  3 4  5 6  7 8    
+        //   
 
 
+    }
+
+    // Use this for initialization
+    void Start()
+    {
+        seconds = JsonConvert.DeserializeObject<ModSettingsJSON>(modSettings.Settings).Seconds;
     }
 
     List<Vector3> GenerateBezierCurve(List<Vector3> anchors, float segments)
@@ -362,7 +381,7 @@ public class JustWire : MonoBehaviour
                 var direction = (anchors[i - 1] - anchors[i + 1]).normalized;
                 var distance1 = Vector3.Distance(anchors[i - 1], anchors[i]) / 2f;
                 var distance2 = Vector3.Distance(anchors[i], anchors[i + 1]) / 2f;
-                var real = (distance1 < distance2) ? distance1 : distance2;
+                //var real = (distance1 < distance2) ? distance1 : distance2;
 
                 Points.Add(anchors[i] + direction * distance1);
                 Points.Add(anchors[i]);
@@ -395,8 +414,8 @@ public class JustWire : MonoBehaviour
             if (curDis >= pointDensity) {
                 curDis = 0f;
                 somePoints.Add(allPoints[i]); }
-            if (i > curveSegments * 4 && band1 == 0) { band1 = somePoints.Count - bandDistance; }
-            else if (i > curveSegments * (anchorPoints.Count - 3) && band2 == 0) { band2 = somePoints.Count - bandDistance; }
+            if (i > curveSegments * 4 && band1 == 0) { band1 = somePoints.Count - (bandDistance*2); }
+            else if (i > curveSegments * (anchorPoints.Count - 4) && band2 == 0) { band2 = somePoints.Count - (int)(bandDistance/1.75); }
         }
 
         return somePoints;
@@ -414,7 +433,7 @@ public class JustWire : MonoBehaviour
         return Vector3.Lerp(p0, p1, t);
     }
 
-    float time = 0;
+    float time = 0f; float seconds = 1f;
     IEnumerator WireTimer(int point)
     {
         Debug.LogFormat("[Just a Wire #{0}] Cut {1}: {2}th point", moduleId, curCut + 1, point);
@@ -425,23 +444,24 @@ public class JustWire : MonoBehaviour
         }
         else if (cuts[curCut] != point) {
             moduleSolved = true; GetComponent<KMBombModule>().HandleStrike();
-            yield return new WaitForSeconds(1f);
-            GetComponent<KMBombModule>().HandlePass(); 
             Debug.LogFormat("[Just a Wire #{0}] aww... wrong cut... you were supposed cut the {1}th point dummy ^u^", moduleId, cuts[curCut]);
+            yield return new WaitForSeconds(1f);
+            GetComponent<KMBombModule>().HandlePass();
         }
         else if (curCut == 0) {
-            while (!moduleSolved && time < 1f) { time += .01f; yield return new WaitForSeconds(.01f); }
+            while (!moduleSolved && time < seconds) { time += .01f; yield return new WaitForSeconds(.01f); }
             if (!moduleSolved) {
                 moduleSolved = true; GetComponent<KMBombModule>().HandleStrike();
-                yield return new WaitForSeconds(1f);
-                GetComponent<KMBombModule>().HandlePass(); 
                 Debug.LogFormat("[Just a Wire #{0}] awwww... you ran out of time... but it's ok! youll do better next time :3", moduleId);
+                yield return new WaitForSeconds(1f);
+                GetComponent<KMBombModule>().HandlePass();
             }
         }
         else if (curCut > 1) {
-            moduleSolved = true; GetComponent<KMBombModule>().HandlePass();
+            moduleSolved = true; 
             Debug.LogFormat("[Just a Wire #{0}] YAY YOU DID IT YAY YIPPEE YAY YIPPE YAY!!!!!", moduleId);
             Debug.LogFormat("[Just a Wire #{0}] if you were late by just {1} seconds you would have FAILED! glad you didnt tho haha...", moduleId, Math.Round(1f - time, 2));
+            GetComponent<KMBombModule>().HandlePass();
         }
     }
     
@@ -504,7 +524,7 @@ public class JustWire : MonoBehaviour
             GenerateWireMeshNEW(
                 (int)cutWireList[i][1],
                 (int)cutWireList[i + 1][0] - 1,
-                Wire, wireRadius, true, c);
+                Wire, wireRadius, true, false, c);
             //Debug.Log(((int)cutWireList[i][1]).ToString() + "-" + ((int)cutWireList[i + 1][0]).ToString() + " vert=" + vertices.Count + " inc" + ((i * 2) + 1).ToString());
         }
 
@@ -518,11 +538,16 @@ public class JustWire : MonoBehaviour
 
     }
 
-    void GenerateWireMeshNEW(int start, int end, GameObject obj, float rad, bool regen, Material mat)
+    void GenerateWireMeshNEW(int start, int end, GameObject obj, float rad, bool regen, bool high, Material mat)
     {
         mesh = new Mesh();
         obj.GetComponent<MeshFilter>().mesh = mesh;
-        obj.GetComponent<MeshRenderer>().material = mat;
+        if (!high) { obj.GetComponent<MeshRenderer>().material = mat; }
+        else {
+            var clone = obj.transform.Find("Highlight(Clone)");
+            if (clone != null)
+                clone.GetComponent<MeshFilter>().mesh = mesh;
+        }
 
         for (int i = 0; i < curvePoints.Count; i++) { GenerateCircleVertices(i, rad); }
         GenerateTriangles(start, end);
@@ -666,9 +691,16 @@ public class JustWire : MonoBehaviour
     }
     int Ran(int a, int b) { return Random.Range(a, b + 1); }
 
-    // Update is called once per frame
-    void Update()
-    {
+    static readonly TweaksEditorSettings TweaksEditorSettings = TweaksEditorSettings
+        .CreateListing("Just a Wire", "frogJustWire")
+        .Register<ModuleModSetting>()
+        .BuildAndClear();
 
-    }
+}
+
+[Serializable]
+struct ModuleModSetting
+{
+    [TweaksSetting.Number("Seconds until a strike is incurred (after the first cut). Default is 1 second.")]
+    public float Seconds { get; set; }
 }

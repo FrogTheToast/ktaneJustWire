@@ -1,6 +1,8 @@
 {
   "name": "frogJustWire",
-  "references": [],
+  "references": [
+    "GameProxies"
+  ],
   "includePlatforms": [],
   "excludePlatforms": []
 }
